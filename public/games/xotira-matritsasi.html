@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Xotira Matritsasi — 1 va 2 O'quvchi O'yini</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap');
+
+    :root {
+      --bg-deep: #091024;
+      --panel-bg: #111A36;
+      --cell-bg: #162144;
+      --cell-border: #253463;
+      --cyan: #2EE6FF;
+      --cyan-glow: rgba(46, 230, 255, 0.55);
+      --gold: #FACC15;
+      --emerald: #22C55E;
+      --rose: #F43F5E;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      color: #F8FAFC;
+      background: radial-gradient(circle at 20% 20%, #1F2859 0%, #0D1530 48%, #070C1D 100%);
+      padding: 14px 16px 24px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .stars-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* Header bar matching screenshot 2 */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(17, 26, 54, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 20px;
+      padding: 10px 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #6366F1, #8B5CF6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .brand h1 {
+      font-size: 20px;
+      font-weight: 900;
+      color: #FFFFFF;
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: #0B1228;
+      padding: 3px;
+      border-radius: 12px;
+      border: 1px solid #26345E;
+    }
+
+    .seg button {
+      border: none;
+      background: transparent;
+      color: #94A3B8;
+      padding: 6px 12px;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+
+    .seg button.active {
+      background: #1E293B;
+      color: #FFFFFF;
+    }
+
+    .seg button.active-2p {
+      background: linear-gradient(90deg, #0EA5E9, #F97316);
+      color: #FFFFFF;
+    }
+
+    .icon-round {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: #FACC15;
+      color: #0F172A;
+      font-size: 18px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+    }
+
+    .stat-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #0F172A;
+      border: 1px solid #253463;
+      padding: 6px 12px;
+      border-radius: 12px;
+      font-weight: 900;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 1..10 Progress steps matching screenshot 2 */
+    .steps-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .step-node {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #162144;
+      border: 2px solid #26345E;
+      color: #64748B;
+      font-size: 13px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+    .step-node.done {
+      background: #22C55E;
+      border-color: #4ADE80;
+      color: #052E16;
+    }
+    .step-node.active {
+      background: #FACC15;
+      border-color: #FEF08A;
+      color: #0F172A;
+      transform: scale(1.12);
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.55);
+    }
+
+    .step-line {
+      width: 14px;
+      height: 3px;
+      background: #26345E;
+      border-radius: 2px;
+    }
+    .step-line.done { background: #22C55E; }
+
+    /* Arena */
+    .arena {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      justify-items: center;
+    }
+    .arena.two-player {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      justify-items: stretch;
+    }
+    @media (max-width: 780px) {
+      .arena.two-player { grid-template-columns: 1fr; }
+    }
+
+    .matrix-card {
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      background: rgba(17, 26, 54, 0.92);
+      border: 2px solid #26345E;
+      border-radius: 28px;
+      padding: 20px 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .arena.two-player .matrix-card.p1 { border-color: #38BDF8; }
+    .arena.two-player .matrix-card.p2 { border-color: #FB923C; }
+
+    .p-label {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 900;
+      font-size: 15px;
+    }
+    .p-label .score-txt {
+      font-variant-numeric: tabular-nums;
+      color: #FACC15;
+    }
+
+    .prompt-tag {
+      background: rgba(14, 165, 233, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #E0F2FE;
+      padding: 6px 16px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .matrix-grid {
+      display: grid;
+      gap: 10px;
+    }
+    .matrix-grid.g3 { grid-template-columns: repeat(3, 86px); }
+    .matrix-grid.g4 { grid-template-columns: repeat(4, 68px); }
+    .matrix-grid.g5 { grid-template-columns: repeat(5, 56px); gap: 8px; }
+
+    @media (max-width: 440px) {
+      .matrix-grid.g3 { grid-template-columns: repeat(3, 74px); }
+      .matrix-grid.g4 { grid-template-columns: repeat(4, 58px); }
+      .matrix-grid.g5 { grid-template-columns: repeat(5, 46px); gap: 6px; }
+    }
+
+    .card-steps {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .c-step {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 11px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #162144;
+      border: 1px solid #26345E;
+      color: #64748B;
+      font-variant-numeric: tabular-nums;
+    }
+    .c-step.done { background: #22C55E; border-color: #4ADE80; color: #052E16; }
+    .c-step.cur { background: #FACC15; border-color: #FEF08A; color: #0F172A; transform: scale(1.1); }
+    .diff-chip {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7DD3FC;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .tile {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 16px;
+      border: 2px solid var(--cell-border);
+      background: var(--cell-bg);
+      color: #06283D;
+      font-size: 28px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+    .tile:hover { transform: scale(1.03); border-color: #475569; }
+    .tile:active { transform: scale(0.95); }
+
+    .tile.flash {
+      background: linear-gradient(135deg, #38BDF8, #2EE6FF);
+      border-color: #A5F3FC;
+      box-shadow: 0 0 24px var(--cyan-glow);
+    }
+
+    .tile.found {
+      background: linear-gradient(135deg, #38BDF8, #2EE6FF);
+      border-color: #A5F3FC;
+      box-shadow: 0 0 20px var(--cyan-glow);
+      color: #082F49;
+    }
+
+    .tile.wrong {
+      background: #EF4444;
+      border-color: #FCA5A5;
+      color: #FFFFFF;
+      animation: shake 0.3s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    .stars-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .star-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: #1E293B;
+      border: 1px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: #475569;
+    }
+    .star-badge.lit {
+      background: #FACC15;
+      border-color: #FEF08A;
+      color: #0F172A;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.45);
+    }
+
+    .replay-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      background: #162144;
+      color: #94A3B8;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .replay-btn:hover { color: #FFFFFF; border-color: #64748B; }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(7, 12, 29, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal.show { display: flex; }
+
+    .modal-card {
+      background: #111A36;
+      border: 2px solid #FACC15;
+      border-radius: 26px;
+      max-width: 400px;
+      width: 100%;
+      padding: 26px 22px;
+      text-align: center;
+    }
+    .modal-card h2 { font-size: 24px; font-weight: 900; margin: 8px 0 6px; }
+    .modal-card p { font-size: 15px; color: #CBD5E1; margin-bottom: 18px; font-weight: 700; }
+    .cta-btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(90deg, #0EA5E9, #22D3EE);
+      color: #082F49;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <svg class="stars-layer" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <circle cx="120" cy="90" r="2" fill="#FFF" opacity="0.6" />
+    <circle cx="280" cy="180" r="1.5" fill="#93C5FD" opacity="0.5" />
+    <circle cx="520" cy="60" r="2.2" fill="#FDE047" opacity="0.6" />
+    <circle cx="840" cy="140" r="1.8" fill="#FFF" opacity="0.55" />
+    <circle cx="1050" cy="80" r="2.5" fill="#7DD3FC" opacity="0.65" />
+    <circle cx="960" cy="390" r="1.6" fill="#FFF" opacity="0.4" />
+    <circle cx="180" cy="480" r="2" fill="#FDE047" opacity="0.45" />
+  </svg>
+
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-badge">🧠</div>
+        <h1>Xotira Matritsasi</h1>
+        <button class="icon-round" id="soundBtn" onclick="toggleSound()" title="Ovoz">🔊</button>
+      </div>
+
+      <div class="top-actions">
+        <div class="seg" role="tablist">
+          <button id="m1p" class="active" onclick="setMode('1p')">👤 1 O'quvchi</button>
+          <button id="m2p" onclick="setMode('2p')">👥 2 O'quvchi Bellashuvi</button>
+        </div>
+        <div class="stat-box">🏆 <span id="topRound">1</span></div>
+        <div class="stat-box">⭐ <span id="topStars">0</span></div>
+      </div>
+    </div>
+
+    <div class="steps-bar" id="stepsBar"></div>
+
+    <div class="arena" id="arena"></div>
+  </div>
+
+  <div class="modal" id="endModal">
+    <div class="modal-card">
+      <div style="font-size: 50px;" id="endEmoji">🏆</div>
+      <h2 id="endTitle">Tabriklaymiz!</h2>
+      <p id="endSub">Siz barcha 10 ta bosqichni muvaffaqiyatli yakunladingiz!</p>
+      <button class="cta-btn" onclick="restartAll()">Qaytadan boshlash</button>
+    </div>
+  </div>
+
+  <script>
+    const TOTAL_LEVELS = 10;
+    let gameMode = (window.__GAME_MODE__ === '2p' || new URLSearchParams(window.location.search).get('mode') === '2p') ? '2p' : '1p';
+    let soundOn = true;
+    let audioCtx = null;
+    let raceFinished = false;
+
+    function createPlayer(id, name) {
+      return {
+        id,
+        name,
+        level: 1,
+        score: 0,
+        gridDim: 3,
+        pattern: [],
+        phase: 'memorize', // 'memorize' | 'play' | 'locked' | 'finished'
+        found: new Set(),
+        wrongIdx: -1,
+        mistakes: 0,
+        done: false,
+        completedAll: false,
+        flashTimer: null,
+        advanceTimer: null
+      };
+    }
+
+    let players = [
+      createPlayer(0, "🔵 1-O'quvchi"),
+      createPlayer(1, "🟠 2-O'quvchi")
+    ];
+
+    function beep(freq, dur = 0.09, type = 'sine', delay = 0) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.value = freq;
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        const t = audioCtx.currentTime + delay;
+        g.gain.setValueAtTime(0.14, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.start(t);
+        o.stop(t + dur + 0.02);
+      } catch {}
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+    }
+
+    function setMode(m) {
+      gameMode = m;
+      document.getElementById('m1p').className = m === '1p' ? 'active' : '';
+      document.getElementById('m2p').className = m === '2p' ? 'active-2p' : '';
+      restartAll();
+    }
+
+    function getLevelConfig(lvl) {
+      if (lvl <= 2) return { dim: 3, targets: lvl === 1 ? 2 : 3, showMs: 1850, label: 'Oson (3×3)' };
+      if (lvl <= 4) return { dim: 3, targets: lvl === 3 ? 4 : 5, showMs: 1650, label: "O'rta (3×3)" };
+      if (lvl <= 6) return { dim: 4, targets: lvl === 5 ? 4 : 5, showMs: 1500, label: 'Qiyinroq (4×4)' };
+      if (lvl <= 8) return { dim: 4, targets: lvl === 7 ? 6 : 7, showMs: 1320, label: 'Qiyin (4×4)' };
+      return { dim: 5, targets: lvl === 9 ? 6 : 7, showMs: 1180, label: lvl === 10 ? 'Final (5×5)' : 'Ekspert (5×5)' };
+    }
+
+    function restartAll() {
+      document.getElementById('endModal').classList.remove('show');
+      raceFinished = false;
+      players.forEach((p, idx) => {
+        clearTimeout(p.flashTimer);
+        clearTimeout(p.advanceTimer);
+        players[idx] = createPlayer(idx, p.name);
+      });
+      renderArena();
+      startPlayerLevel(0);
+      if (gameMode === '2p') startPlayerLevel(1);
+    }
+
+    function startPlayerLevel(pid) {
+      const pl = players[pid];
+      clearTimeout(pl.flashTimer);
+      clearTimeout(pl.advanceTimer);
+
+      const cfg = getLevelConfig(pl.level);
+      pl.gridDim = cfg.dim;
+      const totalCells = pl.gridDim * pl.gridDim;
+      const indices = Array.from({ length: totalCells }, (_, i) => i);
+      indices.sort(() => Math.random() - 0.5);
+      pl.pattern = indices.slice(0, cfg.targets);
+
+      pl.found = new Set();
+      pl.wrongIdx = -1;
+      pl.mistakes = 0;
+      pl.done = false;
+      pl.phase = 'memorize';
+
+      updateTopStats();
+      updatePlayerCard(pid);
+
+      pl.flashTimer = setTimeout(() => {
+        pl.phase = 'play';
+        updatePlayerCard(pid);
+      }, cfg.showMs);
+    }
+
+    function updateTopStats() {
+      const p1 = players[0];
+      const p2 = players[1];
+      if (gameMode === '1p') {
+        document.getElementById('topRound').textContent = `${p1.level}/${TOTAL_LEVELS}`;
+        document.getElementById('topStars').textContent = p1.score;
+      } else {
+        document.getElementById('topRound').textContent = `${p1.level} vs ${p2.level}`;
+        document.getElementById('topStars').textContent = `${p1.score} : ${p2.score}`;
+      }
+      renderTopStepsBar();
+    }
+
+    function renderTopStepsBar() {
+      const bar = document.getElementById('stepsBar');
+      if (gameMode === '2p') {
+        const p1 = players[0];
+        const p2 = players[1];
+        bar.innerHTML = `
+          <div class="stat-box" style="border-color:#38BDF8;color:#7DD3FC;">🔵 1-O'quvchi: ${p1.completedAll ? '10/10 ✓' : p1.level + '-bosqich'}</div>
+          <div class="stat-box" style="border-color:#FACC15;color:#FEF08A;">🏁 Kim 10-bosqichni birinchi tugatsa — G'olib!</div>
+          <div class="stat-box" style="border-color:#FB923C;color:#FDBA74;">🟠 2-O'quvchi: ${p2.completedAll ? '10/10 ✓' : p2.level + '-bosqich'}</div>
+        `;
+        return;
+      }
+      const p1 = players[0];
+      let html = '';
+      for (let i = 1; i <= TOTAL_LEVELS; i++) {
+        const done = p1.completedAll || i < p1.level;
+        const active = !p1.completedAll && i === p1.level;
+        const cls = done ? 'done' : active ? 'active' : '';
+        html += `<div class="step-node ${cls}">${done ? '✓' : i}</div>`;
+        if (i < TOTAL_LEVELS) {
+          html += `<div class="step-line ${done ? 'done' : ''}"></div>`;
+        }
+      }
+      bar.innerHTML = html;
+    }
+
+    function buildPlayerCardInner(pl) {
+      const cfg = getLevelConfig(pl.level);
+      const totalCells = pl.gridDim * pl.gridDim;
+      const promptText = pl.phase === 'memorize'
+        ? '👀 Yaxshilab eslab qoling!'
+        : pl.completedAll
+          ? '🏆 Barcha 10 bosqich tugatildi!'
+          : pl.done
+            ? `✅ Barakalla! ${pl.level + 1}-bosqichga o'tilmoqda...`
+            : '👆 Katakchalarni bosing';
+
+      let tilesHtml = '';
+      for (let i = 0; i < totalCells; i++) {
+        const isTarget = pl.pattern.includes(i);
+        const isFlash = pl.phase === 'memorize' && isTarget;
+        const isFound = pl.found.has(i);
+        const isWrong = pl.wrongIdx === i;
+        const cls = isFlash ? 'flash' : isFound ? 'found' : isWrong ? 'wrong' : '';
+        tilesHtml += `<button class="tile ${cls}" onclick="tapTile(${pl.id}, ${i})">${isFound ? '✓' : ''}</button>`;
+      }
+
+      const miniStepsHtml = Array.from({ length: TOTAL_LEVELS }, (_, idx) => {
+        const n = idx + 1;
+        const isDone = pl.completedAll || n < pl.level;
+        const isCur = !pl.completedAll && n === pl.level;
+        return `<span class="c-step ${isDone ? 'done' : isCur ? 'cur' : ''}">${isDone ? '✓' : n}</span>`;
+      }).join('');
+
+      const starsEarned = Math.max(0, 3 - pl.mistakes);
+      return `
+        <div class="p-label">
+          <span>${gameMode === '2p' ? pl.name : `${pl.level}-Bosqich`}</span>
+          <span class="diff-chip">${cfg.label}</span>
+          <span class="score-txt">⭐ ${pl.score}</span>
+        </div>
+
+        <div class="card-steps" aria-label="Bosqichlar">${miniStepsHtml}</div>
+
+        <div class="prompt-tag">${promptText}</div>
+
+        <div class="matrix-grid g${pl.gridDim}">
+          ${tilesHtml}
+        </div>
+
+        <div class="stars-row">
+          ${[0, 1, 2].map(s => `<div class="star-badge ${s < starsEarned ? 'lit' : ''}">★</div>`).join('')}
+          <button class="replay-btn" onclick="startPlayerLevel(${pl.id})" title="Qaytadan ko'rish">↻</button>
+        </div>
+      `;
+    }
+
+    function renderArena() {
+      const arena = document.getElementById('arena');
+      arena.className = 'arena' + (gameMode === '2p' ? ' two-player' : '');
+      const list = gameMode === '2p' ? players : [players[0]];
+      arena.innerHTML = list.map(pl => {
+        const pCls = pl.id === 0 ? 'p1' : 'p2';
+        return `<div class="matrix-card ${pCls}" id="card-${pl.id}">${buildPlayerCardInner(pl)}</div>`;
+      }).join('');
+    }
+
+    // Isolated DOM update per player so one player finishing never resets or flashes the other player's grid
+    function updatePlayerCard(pid) {
+      const card = document.getElementById(`card-${pid}`);
+      if (!card) {
+        renderArena();
+        return;
+      }
+      card.innerHTML = buildPlayerCardInner(players[pid]);
+      updateTopStats();
+    }
+
+    function tapTile(pid, idx) {
+      const pl = players[pid];
+      if (pl.phase !== 'play' || pl.done || pl.completedAll || pl.found.has(idx)) return;
+
+      if (pl.pattern.includes(idx)) {
+        pl.found.add(idx);
+        beep(580 + pl.found.size * 65, 0.08, 'triangle');
+
+        if (pl.found.size === pl.pattern.length) {
+          pl.done = true;
+          pl.phase = 'locked';
+          const earned = Math.max(5, 10 + pl.level * 2 - pl.mistakes * 2);
+          pl.score += earned;
+          beep(784, 0.1, 'triangle', 0);
+          beep(988, 0.16, 'triangle', 0.1);
+
+          if (pl.level >= TOTAL_LEVELS) {
+            pl.completedAll = true;
+            updatePlayerCard(pid);
+
+            if (gameMode === '1p') {
+              document.getElementById('endEmoji').textContent = '🌟';
+              document.getElementById('endTitle').textContent = 'Ajoyib xotira!';
+              document.getElementById('endSub').textContent = `Barcha 10 ta bosqich yakunlandi! Jami ball: ${pl.score}`;
+              pl.advanceTimer = setTimeout(() => document.getElementById('endModal').classList.add('show'), 450);
+            } else if (!raceFinished) {
+              raceFinished = true;
+              const other = players[1 - pid];
+              document.getElementById('endEmoji').textContent = pid === 0 ? '🔵' : '🟠';
+              document.getElementById('endTitle').textContent = `${pl.name} birinchi tugatdi! 🏆`;
+              document.getElementById('endSub').textContent = `${pl.name}: 10/10 (${pl.score} ball) — ${other.name}: ${other.level}/10 (${other.score} ball)`;
+              pl.advanceTimer = setTimeout(() => document.getElementById('endModal').classList.add('show'), 450);
+            }
+            return;
+          }
+
+          // Advance ONLY this player to their next harder level; the other student keeps playing uninterrupted!
+          updatePlayerCard(pid);
+          pl.advanceTimer = setTimeout(() => {
+            pl.level++;
+            startPlayerLevel(pid);
+          }, 600);
+          return;
+        }
+        updatePlayerCard(pid);
+      } else {
+        pl.mistakes = Math.min(3, pl.mistakes + 1);
+        pl.wrongIdx = idx;
+        beep(210, 0.14, 'sawtooth');
+        updatePlayerCard(pid);
+        setTimeout(() => {
+          pl.wrongIdx = -1;
+          updatePlayerCard(pid);
+        }, 350);
+      }
+    }
+
+    setMode(gameMode);
+  </script>
+</body>
+</html>

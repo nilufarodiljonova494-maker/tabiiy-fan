@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Katakli Naqsh — Nikitin Kubiklari (1 va 2 O'quvchi)</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap');
+
+    :root {
+      --tile-red: #E84A1B;
+      --tile-bg: #F3F6F2;
+      --board-border: #334F39;
+      --p1-accent: #0284C7;
+      --p2-accent: #EA580C;
+      --ink: #1E293B;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      color: var(--ink);
+      background: linear-gradient(180deg, #CFEFFF 0%, #E7F8FF 48%, #CBE8A8 48%, #9DD66E 100%);
+      position: relative;
+      overflow-x: hidden;
+      padding: 12px 14px 20px;
+    }
+
+    /* Meadow backdrop SVG */
+    .meadow-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.9;
+    }
+
+    .app-wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    /* Top classroom bar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      border: 2px solid rgba(51, 79, 57, 0.16);
+      border-radius: 20px;
+      padding: 10px 16px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #FF512F, #F09819);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 20px;
+      font-weight: 900;
+      box-shadow: 0 4px 10px rgba(232, 74, 27, 0.28);
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 900;
+      color: #1E293B;
+      line-height: 1.15;
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: #64748B;
+      font-weight: 700;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: #F1F5F9;
+      padding: 3px;
+      border-radius: 12px;
+      border: 1px solid #E2E8F0;
+    }
+
+    .seg button {
+      border: none;
+      background: transparent;
+      padding: 6px 12px;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      color: #475569;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+
+    .seg button.active {
+      background: #fff;
+      color: #0F172A;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    .seg button.active-2p {
+      background: linear-gradient(135deg, #0284C7, #EA580C);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(234, 88, 12, 0.25);
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid #CBD5E1;
+      background: #fff;
+      font-size: 18px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.14s ease;
+    }
+    .icon-btn:active { transform: scale(0.94); }
+
+    /* 2P scoreboard banner */
+    .duel-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.94);
+      border-radius: 18px;
+      padding: 10px 16px;
+      margin-bottom: 12px;
+      border: 2px solid #E2E8F0;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+    }
+    .duel-banner.show { display: flex; flex-wrap: wrap; }
+
+    .p-score {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px;
+      border-radius: 14px;
+      font-weight: 900;
+    }
+    .p-score.p1 { background: #E0F2FE; color: #0369A1; border: 2px solid #7DD3FC; }
+    .p-score.p2 { background: #FFEDD5; color: #C2410C; border: 2px solid #FDBA74; }
+    .p-score .pts { font-size: 20px; font-variant-numeric: tabular-nums; }
+
+    .round-pill {
+      font-weight: 900;
+      font-size: 14px;
+      color: #334155;
+      background: #F8FAFC;
+      padding: 6px 14px;
+      border-radius: 12px;
+      border: 1px solid #E2E8F0;
+    }
+
+    /* Arena layouts */
+    .arena {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    .arena.two-player {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @media (max-width: 820px) {
+      .arena.two-player {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Player card */
+    .player-panel {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(8px);
+      border-radius: 26px;
+      padding: 16px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1);
+      border: 4px solid rgba(51, 79, 57, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .arena.two-player .player-panel.p1 { border-color: #38BDF8; }
+    .arena.two-player .player-panel.p2 { border-color: #FB923C; }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid #E2E8F0;
+      padding-bottom: 8px;
+    }
+    .panel-title {
+      font-size: 17px;
+      font-weight: 900;
+      color: #0F172A;
+    }
+    .panel-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: #64748B;
+    }
+    .panel-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-btn {
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid #CBD5E1;
+      background: #fff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      color: #334155;
+      cursor: pointer;
+    }
+    .mini-btn:hover { background: #F8FAFC; }
+
+    /* Board + Target row */
+    .board-stage {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+    }
+
+    .board-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hint-tag {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 4px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #334155;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+
+    .grid-frame {
+      background: #F4FBF2;
+      border: 5px solid var(--board-border);
+      border-radius: 24px;
+      padding: 12px;
+      box-shadow: 0 8px 20px rgba(30, 41, 59, 0.1);
+    }
+
+    .play-grid {
+      display: grid;
+      gap: 10px;
+    }
+    .play-grid.size-2 { grid-template-columns: repeat(2, 108px); }
+    .play-grid.size-3 { grid-template-columns: repeat(3, 84px); }
+
+    .arena.two-player .play-grid.size-2 { grid-template-columns: repeat(2, 86px); }
+    .arena.two-player .play-grid.size-3 { grid-template-columns: repeat(3, 66px); }
+
+    @media (max-width: 520px) {
+      .play-grid.size-2 { grid-template-columns: repeat(2, 88px); }
+      .play-grid.size-3 { grid-template-columns: repeat(3, 68px); }
+    }
+
+    .cell-btn {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border: 2px solid #CBD5E1;
+      border-radius: 16px;
+      background: #F3F6F2;
+      padding: 0;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      position: relative;
+    }
+    .cell-btn:hover { transform: scale(1.03); border-color: #64748B; }
+    .cell-btn:active { transform: scale(0.96); }
+    .cell-btn.wrong {
+      border-color: #EF4444;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.35);
+      animation: shake 0.35s ease;
+    }
+    .cell-btn.correct {
+      border-color: #10B981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.35);
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    .cell-btn svg, .piece-btn svg, .target-cell svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Side column: Namuna + Buttons */
+    .side-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      min-width: 170px;
+    }
+
+    .namuna-card {
+      background: #FFFFFF;
+      border: 4px solid #FBBF24;
+      border-radius: 22px;
+      padding: 10px 14px 12px;
+      box-shadow: 0 6px 16px rgba(245, 158, 11, 0.18);
+      text-align: center;
+    }
+
+    .namuna-label {
+      font-size: 13px;
+      font-weight: 900;
+      color: #B45309;
+      margin-bottom: 8px;
+      letter-spacing: 0.04em;
+    }
+
+    .target-frame {
+      border: 3px solid var(--board-border);
+      border-radius: 14px;
+      padding: 6px;
+      background: #F4FBF2;
+      display: inline-block;
+    }
+
+    .target-grid {
+      display: grid;
+      gap: 5px;
+    }
+    .target-grid.size-2 { grid-template-columns: repeat(2, 42px); }
+    .target-grid.size-3 { grid-template-columns: repeat(3, 34px); }
+
+    .target-cell {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #CBD5E1;
+      background: #F3F6F2;
+    }
+
+    .check-btn {
+      width: 100%;
+      padding: 12px 18px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(90deg, #FB2C56, #FF6A00);
+      color: #fff;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(251, 44, 86, 0.28);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .check-btn:hover { filter: brightness(1.06); }
+    .check-btn:active { transform: scale(0.96); }
+
+    .new-btn {
+      width: 100%;
+      padding: 9px 14px;
+      border: 1px solid #CBD5E1;
+      border-radius: 14px;
+      background: #FFFFFF;
+      color: #334155;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .new-btn:hover { background: #F8FAFC; }
+
+    /* Palette bar (Bo'laklar) */
+    .palette-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #FFFBEB;
+      border: 2px solid #FDE68A;
+      border-radius: 18px;
+      padding: 8px 12px;
+    }
+
+    .palette-label {
+      font-size: 13px;
+      font-weight: 900;
+      color: #475569;
+      margin-right: 4px;
+    }
+
+    .piece-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 2px solid #CBD5E1;
+      background: #fff;
+      padding: 2px;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .piece-btn.selected {
+      border-color: #0284C7;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.25);
+      transform: scale(1.08);
+    }
+
+    .status-msg {
+      min-height: 22px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 800;
+      color: #0F172A;
+    }
+    .status-msg.ok { color: #059669; }
+    .status-msg.err { color: #DC2626; }
+
+    /* Per-player progressive stage bar (1..10) */
+    .p-progress-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .diff-badge {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .diff-easy { background: #DCFCE7; color: #166534; }
+    .diff-med { background: #FEF3C7; color: #92400E; }
+    .diff-hard { background: #FFEDD5; color: #9A3412; }
+    .diff-exp { background: #FCE7F3; color: #9D174D; }
+
+    .mini-steps {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .mini-step {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 11px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #E2E8F0;
+      color: #64748B;
+      font-variant-numeric: tabular-nums;
+    }
+    .mini-step.done { background: #10B981; color: #fff; }
+    .mini-step.cur { background: #F59E0B; color: #fff; transform: scale(1.1); box-shadow: 0 0 8px rgba(245,158,11,0.5); }
+
+    /* Winner Overlay */
+    .win-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .win-modal.show { display: flex; }
+
+    .win-card {
+      background: #FFFFFF;
+      border-radius: 28px;
+      max-width: 440px;
+      width: 100%;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+      border: 4px solid #FBBF24;
+    }
+    .win-emoji { font-size: 54px; margin-bottom: 8px; }
+    .win-title { font-size: 26px; font-weight: 900; color: #0F172A; margin-bottom: 6px; }
+    .win-sub { font-size: 15px; font-weight: 700; color: #475569; margin-bottom: 20px; }
+    .win-btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(90deg, #10B981, #059669);
+      color: #fff;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <!-- Self-contained meadow SVG backdrop -->
+  <svg class="meadow-bg" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#BDE7FF" />
+        <stop offset="100%" stop-color="#EFFBFF" />
+      </linearGradient>
+    </defs>
+    <rect width="1440" height="800" fill="url(#sky)" />
+    <!-- Rainbow arc -->
+    <path d="M 380 420 A 340 340 0 0 1 1060 420" fill="none" stroke="rgba(254, 202, 202, 0.45)" stroke-width="18" />
+    <path d="M 398 420 A 322 322 0 0 1 1042 420" fill="none" stroke="rgba(253, 230, 138, 0.45)" stroke-width="18" />
+    <path d="M 416 420 A 304 304 0 0 1 1024 420" fill="none" stroke="rgba(167, 243, 208, 0.45)" stroke-width="18" />
+    <path d="M 434 420 A 286 286 0 0 1 1006 420" fill="none" stroke="rgba(191, 219, 254, 0.45)" stroke-width="18" />
+    <!-- Sun -->
+    <circle cx="170" cy="110" r="56" fill="#FDE047" opacity="0.85" />
+    <!-- Soft clouds -->
+    <g fill="#FFFFFF" opacity="0.82">
+      <ellipse cx="320" cy="140" rx="70" ry="28" />
+      <ellipse cx="350" cy="126" rx="44" ry="26" />
+      <ellipse cx="1140" cy="160" rx="84" ry="30" />
+      <ellipse cx="1100" cy="144" rx="48" ry="26" />
+    </g>
+    <!-- Hot air balloon -->
+    <g transform="translate(810, 95)">
+      <ellipse cx="45" cy="48" rx="42" ry="48" fill="#F97316" opacity="0.72" />
+      <path d="M 45 0 A 42 48 0 0 1 45 96 A 20 48 0 0 1 45 0" fill="#FACC15" opacity="0.75" />
+      <rect x="33" y="106" width="24" height="16" rx="4" fill="#B45309" opacity="0.75" />
+      <line x1="25" y1="92" x2="35" y2="106" stroke="#92400E" stroke-width="2" />
+      <line x1="65" y1="92" x2="55" y2="106" stroke="#92400E" stroke-width="2" />
+    </g>
+    <!-- Rolling green hills -->
+    <path d="M0 520 Q360 440 760 510 T1440 490 L1440 800 L0 800 Z" fill="#B7E48C" />
+    <path d="M0 590 Q420 530 920 590 T1440 570 L1440 800 L0 800 Z" fill="#92D064" />
+  </svg>
+
+  <div class="app-wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-icon">🧩</div>
+        <div>
+          <h1>Katakli Naqsh — Nikitin Kubiklari</h1>
+          <p>Namunaga qarab shaklni yig'ing · 1 yoki 2 o'quvchi bellashuvi</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="seg" role="tablist" aria-label="O'yinchilar soni">
+          <button id="btn-mode-1p" class="active" onclick="setMode('1p')">👤 1 O'quvchi</button>
+          <button id="btn-mode-2p" onclick="setMode('2p')">👥 2 O'quvchi Bellashuvi</button>
+        </div>
+
+        <div class="seg" role="tablist" aria-label="Qiyinchilik tartibi">
+          <button id="btn-size-prog" class="active" onclick="setTrack('prog')">📈 Oson → Qiyin (1–10)</button>
+          <button id="btn-size-2" onclick="setTrack('2')">2×2 Mashq</button>
+          <button id="btn-size-3" onclick="setTrack('3')">3×3 Mashq</button>
+        </div>
+
+        <button class="icon-btn" id="soundBtn" onclick="toggleSound()" title="Ovoz">🔊</button>
+      </div>
+    </div>
+
+    <div class="duel-banner" id="duelBanner">
+      <div class="p-score p1">
+        <span>🔵 1-O'quvchi:</span>
+        <span class="pts" id="p1StageLabel">1/10</span>
+        <span id="p1ScoreLabel">(0 ball)</span>
+      </div>
+      <div class="round-pill" id="roundLabel">🏁 Kim birinchi 10-bosqichga yetadi?</div>
+      <div class="p-score p2">
+        <span>🟠 2-O'quvchi:</span>
+        <span class="pts" id="p2StageLabel">1/10</span>
+        <span id="p2ScoreLabel">(0 ball)</span>
+      </div>
+    </div>
+
+    <div class="arena" id="arena"></div>
+  </div>
+
+  <div class="win-modal" id="winModal">
+    <div class="win-card">
+      <div class="win-emoji" id="winEmoji">🏆</div>
+      <h2 class="win-title" id="winTitle">Barakalla!</h2>
+      <p class="win-sub" id="winSub">Barcha naqshlarni to'g'ri yig'dingiz!</p>
+      <button class="win-btn" id="winActionBtn" onclick="nextAfterWin()">Keyingi mashq</button>
+    </div>
+  </div>
+
+  <script>
+    // 6 piece types matching the screenshots:
+    // 0: blank, 1: full red, 2: top-left red, 3: top-right red, 4: bottom-left red, 5: bottom-right red
+    const PIECE_NAMES = [
+      "Bo'sh katak",
+      "To'liq qizil",
+      "Yuqori-chap uchburchak",
+      "Yuqori-o'ng uchburchak",
+      "Pastki-chap uchburchak",
+      "Pastki-o'ng uchburchak"
+    ];
+
+    function pieceSVG(type) {
+      const bg = '#F3F6F2';
+      const red = '#E84A1B';
+      if (type === 0) {
+        return `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="${bg}"/><line x1="8" y1="8" x2="92" y2="92" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="6 5"/></svg>`;
+      }
+      if (type === 1) {
+        return `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="${red}"/><line x1="8" y1="8" x2="92" y2="92" stroke="rgba(0,0,0,0.12)" stroke-width="2" stroke-dasharray="6 5"/></svg>`;
+      }
+      if (type === 2) {
+        // top-left triangle red (diagonal /)
+        return `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="${bg}"/><polygon points="0,0 100,0 0,100" fill="${red}"/></svg>`;
+      }
+      if (type === 3) {
+        // top-right triangle red (diagonal \)
+        return `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="${bg}"/><polygon points="0,0 100,0 100,100" fill="${red}"/></svg>`;
+      }
+      if (type === 4) {
+        // bottom-left triangle red (diagonal \)
+        return `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="${bg}"/><polygon points="0,0 100,100 0,100" fill="${red}"/></svg>`;
+      }
+      // 5: bottom-right triangle red (diagonal /)
+      return `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="${bg}"/><polygon points="100,0 100,100 0,100" fill="${red}"/></svg>`;
+    }
+
+    // 10-Stage Progressive Ladder: Easy (2x2) -> Medium (2x2) -> Harder (3x3) -> Expert (3x3)
+    const PROGRESSIVE_STAGES = [
+      { level: 1, diff: "Oson", diffCls: "diff-easy", size: 2, title: "1-Bosqich: Birinchi qizil katak", grid: [1, 0, 0, 0] },
+      { level: 2, diff: "Oson", diffCls: "diff-easy", size: 2, title: "2-Bosqich: Ikkita burchak", grid: [1, 0, 0, 1] },
+      { level: 3, diff: "O'rta", diffCls: "diff-med", size: 2, title: "3-Bosqich: Uchburchak tom", grid: [2, 3, 0, 0] },
+      { level: 4, diff: "O'rta", diffCls: "diff-med", size: 2, title: "4-Bosqich: Romb shakli", grid: [5, 4, 3, 2] },
+      { level: 5, diff: "Qiyinroq", diffCls: "diff-hard", size: 3, title: "5-Bosqich: Qizil xoch (3×3)", grid: [0, 1, 0, 1, 1, 1, 0, 1, 0] },
+      { level: 6, diff: "Qiyinroq", diffCls: "diff-hard", size: 3, title: "6-Bosqich: Raketa", grid: [0, 5, 4, 0, 1, 0, 4, 1, 5] },
+      { level: 7, diff: "Qiyin", diffCls: "diff-hard", size: 3, title: "7-Bosqich: Kapalak", grid: [4, 0, 5, 1, 1, 1, 2, 0, 3] },
+      { level: 8, diff: "Qiyin", diffCls: "diff-hard", size: 3, title: "8-Bosqich: Quyoshcha", grid: [4, 1, 5, 1, 0, 1, 3, 1, 2] },
+      { level: 9, diff: "Ekspert", diffCls: "diff-exp", size: 3, title: "9-Bosqich: Katta romb", grid: [0, 5, 4, 5, 1, 4, 0, 3, 2] },
+      { level: 10, diff: "Final", diffCls: "diff-exp", size: 3, title: "10-Bosqich: Murakkab mozaika", grid: [2, 1, 3, 1, 5, 1, 4, 1, 2] }
+    ];
+
+    const PRESETS_2 = PROGRESSIVE_STAGES.filter(s => s.size === 2).concat([
+      { level: 5, diff: "O'rta", diffCls: "diff-med", size: 2, title: "Kichik uy", grid: [5, 4, 1, 1] },
+      { level: 6, diff: "O'rta", diffCls: "diff-med", size: 2, title: "Qanot", grid: [4, 0, 1, 5] }
+    ]);
+
+    const PRESETS_3 = PROGRESSIVE_STAGES.filter(s => s.size === 3);
+    const TOTAL_STAGES = PROGRESSIVE_STAGES.length;
+
+    let gameMode = (window.__GAME_MODE__ === '2p' || new URLSearchParams(window.location.search).get('mode') === '2p') ? '2p' : '1p';
+    let trackMode = 'prog'; // 'prog' | '2' | '3'
+    let soundOn = true;
+    let audioCtx = null;
+    let raceFinished = false;
+
+    function createPlayer(id, name) {
+      return {
+        id,
+        name,
+        stage: 1,
+        score: 0,
+        gridSize: 2,
+        target: [],
+        title: "",
+        diff: "Oson",
+        diffCls: "diff-easy",
+        board: [],
+        selectedPiece: null,
+        status: "",
+        statusKind: "",
+        locked: false,
+        completedAll: false,
+        advanceTimer: null
+      };
+    }
+
+    let players = [
+      createPlayer(0, "🔵 1-O'quvchi"),
+      createPlayer(1, "🟠 2-O'quvchi")
+    ];
+
+    function beep(freq, dur = 0.08, type = 'sine', delay = 0) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.value = freq;
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        const t = audioCtx.currentTime + delay;
+        g.gain.setValueAtTime(0.14, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.start(t);
+        o.stop(t + dur + 0.02);
+      } catch {}
+    }
+
+    function playSuccess() {
+      beep(523.25, 0.1, 'triangle', 0);
+      beep(659.25, 0.1, 'triangle', 0.09);
+      beep(783.99, 0.2, 'triangle', 0.18);
+    }
+
+    function playError() {
+      beep(240, 0.12, 'sawtooth', 0);
+      beep(180, 0.16, 'sawtooth', 0.1);
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+    }
+
+    function setMode(mode) {
+      gameMode = mode;
+      document.getElementById('btn-mode-1p').className = mode === '1p' ? 'active' : '';
+      document.getElementById('btn-mode-2p').className = mode === '2p' ? 'active-2p' : '';
+      document.getElementById('duelBanner').classList.toggle('show', mode === '2p');
+      resetRace();
+    }
+
+    function setTrack(track) {
+      trackMode = track;
+      document.getElementById('btn-size-prog').className = track === 'prog' ? 'active' : '';
+      document.getElementById('btn-size-2').className = track === '2' ? 'active' : '';
+      document.getElementById('btn-size-3').className = track === '3' ? 'active' : '';
+      resetRace();
+    }
+
+    function resetRace() {
+      raceFinished = false;
+      document.getElementById('winModal').classList.remove('show');
+      players.forEach((p, idx) => {
+        clearTimeout(p.advanceTimer);
+        players[idx] = createPlayer(idx, p.name);
+        loadStageForPlayer(idx, false);
+      });
+      renderArena();
+      updateDuelHeader();
+    }
+
+    function getStageSpec(stageNum) {
+      if (trackMode === '2') {
+        const idx = (stageNum - 1) % PRESETS_2.length;
+        return PRESETS_2[idx];
+      }
+      if (trackMode === '3') {
+        const idx = (stageNum - 1) % PRESETS_3.length;
+        return PRESETS_3[idx];
+      }
+      return PROGRESSIVE_STAGES[Math.min(stageNum - 1, PROGRESSIVE_STAGES.length - 1)];
+    }
+
+    function loadStageForPlayer(pid, randomNew) {
+      const pl = players[pid];
+      clearTimeout(pl.advanceTimer);
+
+      if (randomNew) {
+        const dim = pl.gridSize;
+        const count = dim * dim;
+        const arr = [];
+        for (let i = 0; i < count; i++) {
+          arr.push(Math.random() < 0.22 ? 0 : Math.floor(Math.random() * 5) + 1);
+        }
+        if (arr.every(v => v === 0)) arr[0] = 1;
+        pl.target = arr;
+        pl.title = `${dim}×${dim} Tasodifiy mashq`;
+        pl.diff = dim === 2 ? "O'rta" : "Qiyin";
+        pl.diffCls = dim === 2 ? "diff-med" : "diff-hard";
+      } else {
+        const spec = getStageSpec(pl.stage);
+        pl.gridSize = spec.size;
+        pl.target = [...spec.grid];
+        pl.title = spec.title;
+        pl.diff = spec.diff;
+        pl.diffCls = spec.diffCls;
+      }
+
+      pl.board = new Array(pl.gridSize * pl.gridSize).fill(0);
+      pl.selectedPiece = null;
+      pl.status = "";
+      pl.statusKind = "";
+      pl.locked = false;
+    }
+
+    function updateDuelHeader() {
+      const p1 = players[0];
+      const p2 = players[1];
+      document.getElementById('p1StageLabel').textContent = p1.completedAll ? "10/10 ✓" : `${p1.stage}/${TOTAL_STAGES}`;
+      document.getElementById('p1ScoreLabel').textContent = `(${p1.score} ball)`;
+      document.getElementById('p2StageLabel').textContent = p2.completedAll ? "10/10 ✓" : `${p2.stage}/${TOTAL_STAGES}`;
+      document.getElementById('p2ScoreLabel').textContent = `(${p2.score} ball)`;
+    }
+
+    function buildPlayerPanelInner(pl) {
+      const title = gameMode === '2p' ? `${pl.name} · ${pl.stage}-bosqich` : pl.title;
+      const sub = gameMode === '2p' ? pl.title : `${pl.gridSize}×${pl.gridSize} katak · ⭐ ${pl.score} ball`;
+
+      const stepsHtml = Array.from({ length: TOTAL_STAGES }, (_, idx) => {
+        const n = idx + 1;
+        const isDone = pl.completedAll || n < pl.stage;
+        const isCur = !pl.completedAll && n === pl.stage;
+        return `<span class="mini-step ${isDone ? 'done' : isCur ? 'cur' : ''}">${isDone ? '✓' : n}</span>`;
+      }).join('');
+
+      return `
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">${title}</div>
+            <div class="panel-sub">${sub}</div>
+          </div>
+          <div class="panel-actions">
+            <button class="mini-btn" onclick="showHint(${pl.id})">💡 Yordam</button>
+            <button class="mini-btn" onclick="resetBoard(${pl.id})">🔄</button>
+          </div>
+        </div>
+
+        <div class="p-progress-row">
+          <span class="diff-badge ${pl.diffCls}">${pl.diff} · ${pl.gridSize}×${pl.gridSize}</span>
+          <div class="mini-steps" aria-label="Bosqichlar">${stepsHtml}</div>
+        </div>
+
+        <div class="board-stage">
+          <div class="board-col">
+            <div class="hint-tag">Kataklarni bosing 👇</div>
+            <div class="grid-frame">
+              <div class="play-grid size-${pl.gridSize}" id="grid-${pl.id}">
+                ${pl.board.map((val, idx) => `
+                  <button class="cell-btn" id="cell-${pl.id}-${idx}" onclick="clickCell(${pl.id}, ${idx})" aria-label="Katak ${idx + 1}: ${PIECE_NAMES[val]}">
+                    ${pieceSVG(val)}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="side-col">
+            <div class="namuna-card">
+              <div class="namuna-label">NAMUNA 🎯</div>
+              <div class="target-frame">
+                <div class="target-grid size-${pl.gridSize}">
+                  ${pl.target.map(val => `<div class="target-cell">${pieceSVG(val)}</div>`).join('')}
+                </div>
+              </div>
+            </div>
+
+            <button class="check-btn" onclick="checkPlayer(${pl.id})">✓ Tekshirish →</button>
+            ${gameMode === '1p' ? `<button class="new-btn" onclick="nextRandom(${pl.id})">🔀 Yangi mashq 🎲</button>` : ''}
+          </div>
+        </div>
+
+        <div class="palette-bar">
+          <span class="palette-label">Bo'laklar:</span>
+          ${[0, 1, 2, 3, 4, 5].map(t => `
+            <button class="piece-btn ${pl.selectedPiece === t ? 'selected' : ''}" onclick="selectPiece(${pl.id}, ${t})" title="${PIECE_NAMES[t]}">
+              ${pieceSVG(t)}
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="status-msg ${pl.statusKind}" id="status-${pl.id}">${pl.status}</div>
+      `;
+    }
+
+    function renderArena() {
+      const arena = document.getElementById('arena');
+      arena.className = 'arena' + (gameMode === '2p' ? ' two-player' : '');
+      const activePlayers = gameMode === '2p' ? players : [players[0]];
+
+      arena.innerHTML = activePlayers.map(pl => {
+        const pClass = pl.id === 0 ? 'p1' : 'p2';
+        return `<div class="player-panel ${pClass}" id="panel-${pl.id}">${buildPlayerPanelInner(pl)}</div>`;
+      }).join('');
+    }
+
+    // Isolated DOM update per player so one player advancing NEVER disrupts the other player's active board!
+    function updatePlayerPanel(pid) {
+      const panel = document.getElementById(`panel-${pid}`);
+      if (!panel) {
+        renderArena();
+        return;
+      }
+      panel.innerHTML = buildPlayerPanelInner(players[pid]);
+      updateDuelHeader();
+    }
+
+    function selectPiece(pid, pieceType) {
+      const pl = players[pid];
+      if (pl.locked || pl.completedAll) return;
+      pl.selectedPiece = pl.selectedPiece === pieceType ? null : pieceType;
+      beep(520, 0.05);
+      updatePlayerPanel(pid);
+    }
+
+    function clickCell(pid, idx) {
+      const pl = players[pid];
+      if (pl.locked || pl.completedAll) return;
+      if (pl.selectedPiece !== null) {
+        pl.board[idx] = pl.selectedPiece;
+      } else {
+        pl.board[idx] = (pl.board[idx] + 1) % 6;
+      }
+      pl.status = "";
+      pl.statusKind = "";
+      beep(420 + pl.board[idx] * 45, 0.05);
+      const cell = document.getElementById(`cell-${pid}-${idx}`);
+      if (cell) {
+        cell.classList.remove('wrong', 'correct');
+        cell.innerHTML = pieceSVG(pl.board[idx]);
+      }
+    }
+
+    function resetBoard(pid) {
+      const pl = players[pid];
+      if (pl.locked || pl.completedAll) return;
+      pl.board.fill(0);
+      pl.status = "";
+      pl.statusKind = "";
+      beep(340, 0.06);
+      updatePlayerPanel(pid);
+    }
+
+    function showHint(pid) {
+      const pl = players[pid];
+      if (pl.locked || pl.completedAll) return;
+      const wrongIndices = [];
+      for (let i = 0; i < pl.target.length; i++) {
+        if (pl.board[i] !== pl.target[i]) wrongIndices.push(i);
+      }
+      if (wrongIndices.length === 0) {
+        pl.status = "Hammasi to'g'ri! 'Tekshirish' tugmasini bosing.";
+        pl.statusKind = "ok";
+        updatePlayerPanel(pid);
+        return;
+      }
+      const pick = wrongIndices[0];
+      pl.board[pick] = pl.target[pick];
+      pl.status = `${pick + 1}-katak to'ldirildi 💡`;
+      pl.statusKind = "ok";
+      beep(660, 0.07);
+      updatePlayerPanel(pid);
+    }
+
+    function nextRandom(pid = 0) {
+      loadStageForPlayer(pid, true);
+      updatePlayerPanel(pid);
+    }
+
+    function checkPlayer(pid) {
+      const pl = players[pid];
+      if (pl.locked || pl.completedAll) return;
+
+      let allOk = true;
+      for (let i = 0; i < pl.target.length; i++) {
+        const cell = document.getElementById(`cell-${pid}-${i}`);
+        if (pl.board[i] === pl.target[i]) {
+          cell?.classList.add('correct');
+          cell?.classList.remove('wrong');
+        } else {
+          cell?.classList.add('wrong');
+          cell?.classList.remove('correct');
+          allOk = false;
+        }
+      }
+
+      const st = document.getElementById(`status-${pid}`);
+      if (!allOk) {
+        playError();
+        pl.status = "Ba'zi kataklar mos emas, yana tekshiring!";
+        pl.statusKind = "err";
+        if (st) { st.textContent = pl.status; st.className = 'status-msg err'; }
+        return;
+      }
+
+      playSuccess();
+      const gained = 10 + pl.stage * 2;
+      pl.score += gained;
+      pl.locked = true;
+      updateDuelHeader();
+
+      if (pl.stage >= TOTAL_STAGES) {
+        pl.completedAll = true;
+        pl.status = `🏆 Barakalla! Barcha ${TOTAL_STAGES} bosqich tugatildi!`;
+        pl.statusKind = "ok";
+        if (st) { st.textContent = pl.status; st.className = 'status-msg ok'; }
+
+        if (gameMode === '1p') {
+          setTimeout(() => showWinModal("🏆", "Barakalla! G'olib!", `Barcha ${TOTAL_STAGES} ta bosqichni osondan qiyinroqqacha muvaffaqiyatli tugatdingiz! Jami: ${pl.score} ball.`, "Qaytadan boshlash"), 380);
+        } else if (!raceFinished) {
+          raceFinished = true;
+          const other = players[1 - pid];
+          setTimeout(() => showWinModal(
+            pid === 0 ? "🔵" : "🟠",
+            `${pl.name} birinchi tugatdi! 🏆`,
+            `Natija: ${pl.name} (${TOTAL_STAGES}/${TOTAL_STAGES} bosqich, ${pl.score} ball) — ${other.name} (${other.stage}/${TOTAL_STAGES} bosqich, ${other.score} ball).`,
+            "Yangi poyga"
+          ), 420);
+        }
+        return;
+      }
+
+      // Advance ONLY this player to their next harder stage; the other student stays right where they are!
+      const nextStage = pl.stage + 1;
+      pl.status = `✅ To'g'ri! (+${gained} ball) → ${nextStage}-bosqichga o'tildi!`;
+      pl.statusKind = "ok";
+      if (st) { st.textContent = pl.status; st.className = 'status-msg ok'; }
+
+      pl.advanceTimer = setTimeout(() => {
+        pl.stage = nextStage;
+        loadStageForPlayer(pid, false);
+        updatePlayerPanel(pid);
+      }, 550);
+    }
+
+    function showWinModal(emoji, title, sub, btnText) {
+      document.getElementById('winEmoji').textContent = emoji;
+      document.getElementById('winTitle').textContent = title;
+      document.getElementById('winSub').textContent = sub;
+      document.getElementById('winActionBtn').textContent = btnText;
+      document.getElementById('winModal').classList.add('show');
+    }
+
+    function nextAfterWin() {
+      resetRace();
+    }
+
+    // Boot
+    setMode(gameMode);
+  </script>
+</body>
+</html>

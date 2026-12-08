@@ -35,10 +35,13 @@ import {
   Download,
   Users,
   RefreshCw,
-  ExternalLink
+  ExternalLink,
+  Grid3X3,
+  Brain
 } from 'lucide-react';
 import { Subject, ScienceTopic, ChatMessage } from './types';
 import { askScienceTutor } from './services/geminiService';
+import { TwoPlayerArena, ArenaTab } from './components/TwoPlayerArena';
 
 // Reusable Components
 const FloatingNatureElements = () => {
@@ -220,14 +223,20 @@ const GameModal = ({ url, onClose }: { url: string | null, onClose: () => void }
     setLoadError(null);
     setGameHtml(null);
 
-    fetch(url, { credentials: 'same-origin' })
+    const cleanUrl = url.split('?')[0];
+    const is2P = url.includes('mode=2p');
+
+    fetch(cleanUrl, { credentials: 'same-origin' })
       .then(async (res) => {
         if (!res.ok) {
           throw new Error(`O'yin yuklanmadi (HTTP ${res.status})`);
         }
-        const text = await res.text();
+        let text = await res.text();
         if (!text || text.includes('id="root"')) {
           throw new Error("O'yin fayli topilmadi.");
+        }
+        if (is2P) {
+          text = text.replace('<head>', '<head><script>window.__GAME_MODE__="2p";</script>');
         }
         if (!cancelled) {
           setGameHtml(text);
@@ -258,7 +267,7 @@ const GameModal = ({ url, onClose }: { url: string | null, onClose: () => void }
   }, []);
 
   if (!url) return null;
-  const fileName = url.split('/').pop() || 'oyin.html';
+  const fileName = url.split('?')[0].split('/').pop() || 'oyin.html';
   
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 bg-slate-900/90 backdrop-blur-sm animate-in fade-in duration-300">
@@ -364,11 +373,22 @@ const Navbar = ({ activeTab, setActiveTab, onBackToHome }: { activeTab: string, 
               </span>
             </button>
           </div>
-          <div className="hidden md:flex items-center space-x-8">
-            <button onClick={() => setActiveTab('home')} className={`${activeTab === 'home' ? 'text-emerald-600 font-semibold' : 'text-slate-600'} hover:text-emerald-500 transition-colors`}>Asosiy</button>
-            <button onClick={() => setActiveTab('darslik')} className={`${activeTab === 'darslik' ? 'text-emerald-600 font-semibold' : 'text-slate-600'} hover:text-emerald-500 transition-colors`}>Darslik</button>
-            <button onClick={() => setActiveTab('topics')} className={`${activeTab === 'topics' ? 'text-emerald-600 font-semibold' : 'text-slate-600'} hover:text-emerald-500 transition-colors`}>Mavzular</button>
-            <button onClick={() => setActiveTab('tutor')} className={`${activeTab === 'tutor' ? 'text-emerald-600 font-semibold' : 'text-slate-600'} hover:text-emerald-500 transition-colors`}>AI Ustoz</button>
+          <div className="hidden md:flex items-center space-x-6 lg:space-x-8">
+            <button onClick={() => setActiveTab('home')} className={`whitespace-nowrap ${activeTab === 'home' ? 'text-emerald-600 font-semibold' : 'text-slate-600'} hover:text-emerald-500 transition-colors`}>Asosiy</button>
+            <button onClick={() => setActiveTab('darslik')} className={`whitespace-nowrap ${activeTab === 'darslik' ? 'text-emerald-600 font-semibold' : 'text-slate-600'} hover:text-emerald-500 transition-colors`}>Darslik</button>
+            <button onClick={() => setActiveTab('topics')} className={`whitespace-nowrap ${activeTab === 'topics' ? 'text-emerald-600 font-semibold' : 'text-slate-600'} hover:text-emerald-500 transition-colors`}>Mavzular</button>
+            <button
+              onClick={() => setActiveTab('arena')}
+              className={`whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-bold transition-all ${
+                activeTab === 'arena'
+                  ? 'bg-gradient-to-r from-sky-600 to-orange-500 text-white shadow-md'
+                  : 'bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100'
+              }`}
+            >
+              <Users size={15} />
+              2 O'quvchi
+            </button>
+            <button onClick={() => setActiveTab('tutor')} className={`whitespace-nowrap ${activeTab === 'tutor' ? 'text-emerald-600 font-semibold' : 'text-slate-600'} hover:text-emerald-500 transition-colors`}>AI Ustoz</button>
           </div>
           <div className="md:hidden flex items-center">
             <button onClick={() => setIsOpen(!isOpen)} className="text-slate-600">
@@ -382,6 +402,9 @@ const Navbar = ({ activeTab, setActiveTab, onBackToHome }: { activeTab: string, 
           <button onClick={() => {setActiveTab('home'); setIsOpen(false)}} className="block w-full text-left py-2 px-4 hover:bg-slate-50 rounded-lg">Asosiy</button>
           <button onClick={() => {setActiveTab('darslik'); setIsOpen(false)}} className="block w-full text-left py-2 px-4 hover:bg-slate-50 rounded-lg">Darslik</button>
           <button onClick={() => {setActiveTab('topics'); setIsOpen(false)}} className="block w-full text-left py-2 px-4 hover:bg-slate-50 rounded-lg">Mavzular</button>
+          <button onClick={() => {setActiveTab('arena'); setIsOpen(false)}} className="flex items-center gap-2 w-full text-left py-2 px-4 bg-sky-50 text-sky-700 font-bold hover:bg-sky-100 rounded-lg">
+            <Users size={16} /> 2 O'quvchi Bellashuvi
+          </button>
           <button onClick={() => {setActiveTab('tutor'); setIsOpen(false)}} className="block w-full text-left py-2 px-4 hover:bg-slate-50 rounded-lg">AI Ustoz</button>
         </div>
       )}
@@ -809,7 +832,7 @@ const TextbookPage = ({ onSelectChapter }: { onSelectChapter: (id: string) => vo
   );
 };
 
-const PlantsChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void, onPlayGame: (url: string) => void }) => {
+const PlantsChapterDetail = ({ onBack, onPlayGame, onStart2PQuiz, onStart2PGame }: { onBack: () => void, onPlayGame: (url: string) => void, onStart2PQuiz?: () => void, onStart2PGame?: (gameId: string) => void }) => {
   const [quizStarted, setQuizStarted] = useState(false);
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [score, setScore] = useState(0);
@@ -981,6 +1004,14 @@ const PlantsChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void, onPla
             >
               O'ynash <Play size={20} />
             </button>
+            {onStart2PGame && (
+              <button
+                onClick={() => onStart2PGame("osimliklar-dunyosi")}
+                className="bg-orange-500 text-white px-6 py-4 rounded-2xl font-bold hover:bg-orange-600 transition-all shadow-xl flex items-center gap-2 whitespace-nowrap"
+              >
+                <Users size={20} /> 2 O'quvchi
+              </button>
+            )}
             <a 
               href="/games/osimliklar-dunyosi.html"
               download="osimliklar-dunyosi.html"
@@ -1022,12 +1053,22 @@ const PlantsChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void, onPla
                   <p className="text-slate-500 mb-8 max-w-md mx-auto">
                     Ushbu test 5 ta savoldan iborat bo'lib, o'simliklar haqidagi bilimlaringizni tekshiradi.
                   </p>
-                  <button 
-                    onClick={() => setQuizStarted(true)}
-                    className="bg-green-600 text-white px-10 py-4 rounded-2xl font-bold hover:bg-green-700 transition-all shadow-lg shadow-green-100"
-                  >
-                    Testni boshlash
-                  </button>
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    <button 
+                      onClick={() => setQuizStarted(true)}
+                      className="bg-green-600 text-white px-8 py-4 rounded-2xl font-bold hover:bg-green-700 transition-all shadow-lg shadow-green-100"
+                    >
+                      Testni boshlash
+                    </button>
+                    {onStart2PQuiz && (
+                      <button
+                        onClick={onStart2PQuiz}
+                        className="bg-gradient-to-r from-sky-600 to-orange-500 text-white px-7 py-4 rounded-2xl font-bold hover:brightness-105 transition-all shadow-lg inline-flex items-center gap-2 whitespace-nowrap"
+                      >
+                        <Users size={18} /> 2 O'quvchi Bellashuvi
+                      </button>
+                    )}
+                  </div>
                 </div>
               ) : showResult ? (
                 <div className="py-10 text-center">
@@ -1120,7 +1161,7 @@ const PlantsChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void, onPla
   );
 };
 
-const EarthChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void, onPlayGame: (url: string) => void }) => {
+const EarthChapterDetail = ({ onBack, onPlayGame, onStart2PQuiz, onStart2PGame }: { onBack: () => void, onPlayGame: (url: string) => void, onStart2PQuiz?: () => void, onStart2PGame?: (gameId: string) => void }) => {
   const [quizStarted, setQuizStarted] = useState(false);
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [score, setScore] = useState(0);
@@ -1304,12 +1345,22 @@ const EarthChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void, onPlay
                   <p className="text-slate-500 mb-8 max-w-md mx-auto">
                     Ushbu test 5 ta savoldan iborat bo'lib, Yer sayyorasi haqidagi bilimlaringizni tekshiradi.
                   </p>
-                  <button 
-                    onClick={() => setQuizStarted(true)}
-                    className="bg-blue-600 text-white px-10 py-4 rounded-2xl font-bold hover:bg-blue-700 transition-all shadow-lg shadow-blue-100"
-                  >
-                    Testni boshlash
-                  </button>
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    <button 
+                      onClick={() => setQuizStarted(true)}
+                      className="bg-blue-600 text-white px-8 py-4 rounded-2xl font-bold hover:bg-blue-700 transition-all shadow-lg shadow-blue-100"
+                    >
+                      Testni boshlash
+                    </button>
+                    {onStart2PQuiz && (
+                      <button
+                        onClick={onStart2PQuiz}
+                        className="bg-gradient-to-r from-sky-600 to-orange-500 text-white px-7 py-4 rounded-2xl font-bold hover:brightness-105 transition-all shadow-lg inline-flex items-center gap-2 whitespace-nowrap"
+                      >
+                        <Users size={18} /> 2 O'quvchi Bellashuvi
+                      </button>
+                    )}
+                  </div>
                 </div>
               ) : showResult ? (
                 <div className="py-10 text-center">
@@ -1405,6 +1456,14 @@ const EarthChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void, onPlay
                     >
                       O'ynash <Play size={20} />
                     </button>
+                    {onStart2PGame && (
+                      <button
+                        onClick={() => onStart2PGame("yer-sayyorasi-sirlari")}
+                        className="bg-orange-500 text-white px-6 py-4 rounded-2xl font-bold hover:bg-orange-600 transition-all shadow-xl flex items-center gap-2 whitespace-nowrap"
+                      >
+                        <Users size={20} /> 2 O'quvchi
+                      </button>
+                    )}
                     <a 
                       href="/games/yer-sayyorasi-sirlari.html"
                       download="yer-sayyorasi-sirlari.html"
@@ -1455,7 +1514,7 @@ const EarthChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void, onPlay
   );
 };
 
-const PlantsGrade4ChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void, onPlayGame: (url: string) => void }) => {
+const PlantsGrade4ChapterDetail = ({ onBack, onPlayGame, onStart2PQuiz, onStart2PGame }: { onBack: () => void, onPlayGame: (url: string) => void, onStart2PQuiz?: () => void, onStart2PGame?: (gameId: string) => void }) => {
   const [quizStarted, setQuizStarted] = useState(false);
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [score, setScore] = useState(0);
@@ -1627,6 +1686,14 @@ const PlantsGrade4ChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void,
             >
               O'ynash <Play size={20} />
             </button>
+            {onStart2PGame && (
+              <button
+                onClick={() => onStart2PGame("osimliklar-sirlari")}
+                className="bg-orange-500 text-white px-6 py-4 rounded-2xl font-bold hover:bg-orange-600 transition-all shadow-xl flex items-center gap-2 whitespace-nowrap"
+              >
+                <Users size={20} /> 2 O'quvchi
+              </button>
+            )}
             <a 
               href="/games/osimliklar-sirlari.html"
               download="osimliklar-sirlari.html"
@@ -1659,6 +1726,14 @@ const PlantsGrade4ChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void,
             >
               O'ynash <Play size={20} />
             </button>
+            {onStart2PGame && (
+              <button
+                onClick={() => onStart2PGame("fotosintez-oyini")}
+                className="bg-orange-500 text-white px-6 py-4 rounded-2xl font-bold hover:bg-orange-600 transition-all shadow-xl flex items-center gap-2 whitespace-nowrap"
+              >
+                <Users size={20} /> 2 O'quvchi
+              </button>
+            )}
             <a 
               href="/games/fotosintez-oyini.html"
               download="fotosintez-oyini.html"
@@ -1794,12 +1869,22 @@ const PlantsGrade4ChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void,
                   <p className="text-slate-500 mb-8 max-w-md mx-auto">
                     5 ta savol orqali o'simliklar dunyosi haqidagi bilimlaringizni tekshiring.
                   </p>
-                  <button 
-                    onClick={() => setQuizStarted(true)}
-                    className="bg-green-600 text-white px-10 py-4 rounded-2xl font-bold hover:bg-green-700 transition-all shadow-lg shadow-green-100"
-                  >
-                    Testni boshlash
-                  </button>
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    <button 
+                      onClick={() => setQuizStarted(true)}
+                      className="bg-green-600 text-white px-8 py-4 rounded-2xl font-bold hover:bg-green-700 transition-all shadow-lg shadow-green-100"
+                    >
+                      Testni boshlash
+                    </button>
+                    {onStart2PQuiz && (
+                      <button
+                        onClick={onStart2PQuiz}
+                        className="bg-gradient-to-r from-sky-600 to-orange-500 text-white px-7 py-4 rounded-2xl font-bold hover:brightness-105 transition-all shadow-lg inline-flex items-center gap-2 whitespace-nowrap"
+                      >
+                        <Users size={18} /> 2 O'quvchi Bellashuvi
+                      </button>
+                    )}
+                  </div>
                 </div>
               ) : showResult ? (
                 <div className="py-10 text-center">
@@ -1883,7 +1968,7 @@ const PlantsGrade4ChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void,
   );
 };
 
-const AnimalsGrade4ChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void, onPlayGame: (url: string) => void }) => {
+const AnimalsGrade4ChapterDetail = ({ onBack, onPlayGame, onStart2PQuiz, onStart2PGame }: { onBack: () => void, onPlayGame: (url: string) => void, onStart2PQuiz?: () => void, onStart2PGame?: (gameId: string) => void }) => {
   const [quizStarted, setQuizStarted] = useState(false);
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [score, setScore] = useState(0);
@@ -2102,12 +2187,22 @@ const AnimalsGrade4ChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void
                   <p className="text-slate-500 mb-8 max-w-md mx-auto">
                     5 ta savol orqali hayvonlar dunyosi haqidagi bilimlaringizni tekshiring.
                   </p>
-                  <button 
-                    onClick={() => setQuizStarted(true)}
-                    className="bg-red-600 text-white px-10 py-4 rounded-2xl font-bold hover:bg-red-700 transition-all shadow-lg shadow-red-100"
-                  >
-                    Testni boshlash
-                  </button>
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    <button 
+                      onClick={() => setQuizStarted(true)}
+                      className="bg-red-600 text-white px-8 py-4 rounded-2xl font-bold hover:bg-red-700 transition-all shadow-lg shadow-red-100"
+                    >
+                      Testni boshlash
+                    </button>
+                    {onStart2PQuiz && (
+                      <button
+                        onClick={onStart2PQuiz}
+                        className="bg-gradient-to-r from-sky-600 to-orange-500 text-white px-7 py-4 rounded-2xl font-bold hover:brightness-105 transition-all shadow-lg inline-flex items-center gap-2 whitespace-nowrap"
+                      >
+                        <Users size={18} /> 2 O'quvchi Bellashuvi
+                      </button>
+                    )}
+                  </div>
                 </div>
               ) : showResult ? (
                 <div className="py-10 text-center">
@@ -2181,17 +2276,25 @@ const AnimalsGrade4ChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void
             <p className="text-emerald-800/80 text-sm leading-relaxed mb-6">
               Hayvonlar olami va ularning hayot tarzi qanchalik ajoyib ekanligini ushbu qiziqarli o'yin orqali sinab ko'ring va bilimlaringizni mustahkamlang!
             </p>
-            <div className="flex flex-wrap gap-4">
+            <div className="flex flex-wrap gap-3">
               <button 
                 onClick={() => onPlayGame("/games/hayvonlar-oyini.html")}
-                className="flex-1 inline-flex items-center justify-center gap-2 bg-emerald-600 text-white px-6 py-4 rounded-2xl font-bold hover:bg-emerald-700 transition-all shadow-lg border border-emerald-500"
+                className="flex-1 inline-flex items-center justify-center gap-2 bg-emerald-600 text-white px-5 py-4 rounded-2xl font-bold hover:bg-emerald-700 transition-all shadow-lg border border-emerald-500"
               >
                 <Play size={20} /> O'ynash
               </button>
+              {onStart2PGame && (
+                <button
+                  onClick={() => onStart2PGame("hayvonlar-oyini")}
+                  className="inline-flex items-center justify-center gap-2 bg-orange-500 text-white px-5 py-4 rounded-2xl font-bold hover:bg-orange-600 transition-all shadow-lg whitespace-nowrap"
+                >
+                  <Users size={20} /> 2 O'quvchi
+                </button>
+              )}
               <a 
                 href="/games/hayvonlar-oyini.html"
                 download="hayvonlar-oyini.html"
-                className="flex-1 inline-flex items-center justify-center gap-2 bg-white text-emerald-600 px-6 py-4 rounded-2xl font-bold hover:bg-emerald-50 transition-all shadow-lg border border-emerald-200"
+                className="flex-1 inline-flex items-center justify-center gap-2 bg-white text-emerald-600 px-5 py-4 rounded-2xl font-bold hover:bg-emerald-50 transition-all shadow-lg border border-emerald-200"
               >
                 <Download size={20} /> Yuklab olish
               </a>
@@ -2203,7 +2306,7 @@ const AnimalsGrade4ChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void
   );
 };
 
-const HumanStructureGrade4ChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void, onPlayGame: (url: string) => void }) => {
+const HumanStructureGrade4ChapterDetail = ({ onBack, onPlayGame, onStart2PQuiz, onStart2PGame }: { onBack: () => void, onPlayGame: (url: string) => void, onStart2PQuiz?: () => void, onStart2PGame?: (gameId: string) => void }) => {
   const [quizStarted, setQuizStarted] = useState(false);
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [score, setScore] = useState(0);
@@ -2380,6 +2483,14 @@ const HumanStructureGrade4ChapterDetail = ({ onBack, onPlayGame }: { onBack: () 
             >
               O'ynash <Play size={20} />
             </button>
+            {onStart2PGame && (
+              <button
+                onClick={() => onStart2PGame("odamning-tuzilishi")}
+                className="bg-orange-500 text-white px-6 py-4 rounded-2xl font-bold hover:bg-orange-600 transition-all shadow-xl flex items-center gap-2 whitespace-nowrap"
+              >
+                <Users size={20} /> 2 O'quvchi
+              </button>
+            )}
             <a 
               href="/games/odamning-tuzilishi.html"
               download="odamning-tuzilishi.html"
@@ -2443,12 +2554,22 @@ const HumanStructureGrade4ChapterDetail = ({ onBack, onPlayGame }: { onBack: () 
                     <p className="text-slate-500 mb-8 max-w-md mx-auto">
                       5 ta savol orqali odamning tuzilishi haqidagi bilimlaringizni tekshiring.
                     </p>
-                    <button 
-                      onClick={() => setQuizStarted(true)}
-                      className="bg-pink-600 text-white px-10 py-4 rounded-2xl font-bold hover:bg-pink-700 transition-all shadow-lg shadow-pink-100"
-                    >
-                      Testni boshlash
-                    </button>
+                    <div className="flex flex-wrap items-center justify-center gap-3">
+                      <button 
+                        onClick={() => setQuizStarted(true)}
+                        className="bg-pink-600 text-white px-8 py-4 rounded-2xl font-bold hover:bg-pink-700 transition-all shadow-lg shadow-pink-100"
+                      >
+                        Testni boshlash
+                      </button>
+                      {onStart2PQuiz && (
+                        <button
+                          onClick={onStart2PQuiz}
+                          className="bg-gradient-to-r from-sky-600 to-orange-500 text-white px-7 py-4 rounded-2xl font-bold hover:brightness-105 transition-all shadow-lg inline-flex items-center gap-2 whitespace-nowrap"
+                        >
+                          <Users size={18} /> 2 O'quvchi Bellashuvi
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ) : showResult ? (
                   <div className="py-10 text-center">
@@ -2522,7 +2643,7 @@ const HumanStructureGrade4ChapterDetail = ({ onBack, onPlayGame }: { onBack: () 
   );
 };
 
-const EarthSpaceGrade4ChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void, onPlayGame: (url: string) => void }) => {
+const EarthSpaceGrade4ChapterDetail = ({ onBack, onPlayGame, onStart2PQuiz, onStart2PGame }: { onBack: () => void, onPlayGame: (url: string) => void, onStart2PQuiz?: () => void, onStart2PGame?: (gameId: string) => void }) => {
   const [quizStarted, setQuizStarted] = useState(false);
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [score, setScore] = useState(0);
@@ -2704,6 +2825,14 @@ const EarthSpaceGrade4ChapterDetail = ({ onBack, onPlayGame }: { onBack: () => v
                         <Play size={20} />
                         O'YNASH
                       </button>
+                      {onStart2PGame && (
+                        <button
+                          onClick={() => onStart2PGame("yer-va-koinot-oyini")}
+                          className="bg-orange-500 text-white px-6 py-4 rounded-2xl font-black hover:bg-orange-600 transition-all shadow-xl flex items-center gap-2 whitespace-nowrap"
+                        >
+                          <Users size={20} /> 2 O'QUVCHI
+                        </button>
+                      )}
                       <a 
                         href="/games/yer-va-koinot-oyini.html" 
                         download="yer-va-koinot-oyini.html"
@@ -2738,12 +2867,22 @@ const EarthSpaceGrade4ChapterDetail = ({ onBack, onPlayGame }: { onBack: () => v
                     <p className="text-slate-500 mb-8 max-w-md mx-auto">
                       5 ta savol orqali koinot haqidagi bilimlaringizni tekshiring.
                     </p>
-                    <button 
-                      onClick={() => setQuizStarted(true)}
-                      className="bg-purple-600 text-white px-10 py-4 rounded-2xl font-bold hover:bg-purple-700 transition-all shadow-lg shadow-purple-100"
-                    >
-                      Testni boshlash
-                    </button>
+                    <div className="flex flex-wrap items-center justify-center gap-3">
+                      <button 
+                        onClick={() => setQuizStarted(true)}
+                        className="bg-purple-600 text-white px-8 py-4 rounded-2xl font-bold hover:bg-purple-700 transition-all shadow-lg shadow-purple-100"
+                      >
+                        Testni boshlash
+                      </button>
+                      {onStart2PQuiz && (
+                        <button
+                          onClick={onStart2PQuiz}
+                          className="bg-gradient-to-r from-sky-600 to-orange-500 text-white px-7 py-4 rounded-2xl font-bold hover:brightness-105 transition-all shadow-lg inline-flex items-center gap-2 whitespace-nowrap"
+                        >
+                          <Users size={18} /> 2 O'quvchi Bellashuvi
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ) : showResult ? (
                   <div className="py-10 text-center">
@@ -2821,7 +2960,7 @@ const EarthSpaceGrade4ChapterDetail = ({ onBack, onPlayGame }: { onBack: () => v
   );
 };
 
-const ResearcherChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void, onPlayGame: (url: string) => void }) => {
+const ResearcherChapterDetail = ({ onBack, onPlayGame, onStart2PQuiz, onStart2PGame }: { onBack: () => void, onPlayGame: (url: string) => void, onStart2PQuiz?: () => void, onStart2PGame?: (gameId: string) => void }) => {
   const [quizStarted, setQuizStarted] = useState(false);
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [score, setScore] = useState(0);
@@ -3011,12 +3150,22 @@ const ResearcherChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void, o
                   <p className="text-slate-500 mb-8 max-w-md mx-auto">
                     5 ta savol orqali tadqiqot usullari haqidagi bilimlaringizni tekshiring.
                   </p>
-                  <button 
-                    onClick={() => setQuizStarted(true)}
-                    className="bg-indigo-600 text-white px-10 py-4 rounded-2xl font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100"
-                  >
-                    Testni boshlash
-                  </button>
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    <button 
+                      onClick={() => setQuizStarted(true)}
+                      className="bg-indigo-600 text-white px-8 py-4 rounded-2xl font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100"
+                    >
+                      Testni boshlash
+                    </button>
+                    {onStart2PQuiz && (
+                      <button
+                        onClick={onStart2PQuiz}
+                        className="bg-gradient-to-r from-sky-600 to-orange-500 text-white px-7 py-4 rounded-2xl font-bold hover:brightness-105 transition-all shadow-lg inline-flex items-center gap-2 whitespace-nowrap"
+                      >
+                        <Users size={18} /> 2 O'quvchi Bellashuvi
+                      </button>
+                    )}
+                  </div>
                 </div>
               ) : showResult ? (
                 <div className="py-10 text-center">
@@ -3102,17 +3251,25 @@ const ResearcherChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void, o
             <p className="text-emerald-800/80 text-sm leading-relaxed mb-6">
               Tadqiqotchi bo'lish qanchalik qiziqarli ekanligini ushbu o'yin orqali sinab ko'ring!
             </p>
-            <div className="flex flex-wrap gap-4">
+            <div className="flex flex-wrap gap-3">
               <button 
                 onClick={() => onPlayGame("/games/tadqiqotchi-oyini.html")}
-                className="flex-1 inline-flex items-center justify-center gap-2 bg-emerald-600 text-white px-6 py-4 rounded-2xl font-bold hover:bg-emerald-700 transition-all shadow-lg border border-emerald-500"
+                className="flex-1 inline-flex items-center justify-center gap-2 bg-emerald-600 text-white px-5 py-4 rounded-2xl font-bold hover:bg-emerald-700 transition-all shadow-lg border border-emerald-500"
               >
                 <Play size={20} /> O'ynash
               </button>
+              {onStart2PGame && (
+                <button
+                  onClick={() => onStart2PGame("tadqiqotchi-oyini")}
+                  className="inline-flex items-center justify-center gap-2 bg-orange-500 text-white px-5 py-4 rounded-2xl font-bold hover:bg-orange-600 transition-all shadow-lg whitespace-nowrap"
+                >
+                  <Users size={20} /> 2 O'quvchi
+                </button>
+              )}
               <a 
                 href="/games/tadqiqotchi-oyini.html"
                 download="tadqiqotchi-oyini.html"
-                className="flex-1 inline-flex items-center justify-center gap-2 bg-white text-emerald-600 px-6 py-4 rounded-2xl font-bold hover:bg-emerald-50 transition-all shadow-lg border border-emerald-200"
+                className="flex-1 inline-flex items-center justify-center gap-2 bg-white text-emerald-600 px-5 py-4 rounded-2xl font-bold hover:bg-emerald-50 transition-all shadow-lg border border-emerald-200"
               >
                 <Download size={20} /> Yuklab olish
               </a>
@@ -3124,7 +3281,7 @@ const ResearcherChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void, o
   );
 };
 
-const ClimateChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void, onPlayGame: (url: string) => void }) => {
+const ClimateChapterDetail = ({ onBack, onPlayGame, onStart2PQuiz, onStart2PGame }: { onBack: () => void, onPlayGame: (url: string) => void, onStart2PQuiz?: () => void, onStart2PGame?: (gameId: string) => void }) => {
   const [quizStarted, setQuizStarted] = useState(false);
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [score, setScore] = useState(0);
@@ -3260,6 +3417,14 @@ const ClimateChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void, onPl
             >
               O'ynash <Play size={20} />
             </button>
+            {onStart2PGame && (
+              <button
+                onClick={() => onStart2PGame("iqlim-va-ob-havo")}
+                className="bg-orange-500 text-white px-6 py-4 rounded-2xl font-bold hover:bg-orange-600 transition-all shadow-xl flex items-center gap-2 whitespace-nowrap"
+              >
+                <Users size={20} /> 2 O'quvchi
+              </button>
+            )}
             <a 
               href="/games/iqlim-va-ob-havo.html"
               download="iqlim-va-ob-havo.html"
@@ -3324,12 +3489,22 @@ const ClimateChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void, onPl
                   <p className="text-slate-500 mb-8 max-w-md mx-auto">
                     Ushbu test 5 ta savoldan iborat bo'lib, iqlim va ob-havo haqidagi bilimlaringizni tekshiradi.
                   </p>
-                  <button 
-                    onClick={() => setQuizStarted(true)}
-                    className="bg-sky-600 text-white px-10 py-4 rounded-2xl font-bold hover:bg-sky-700 transition-all shadow-lg shadow-sky-100"
-                  >
-                    Testni boshlash
-                  </button>
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    <button 
+                      onClick={() => setQuizStarted(true)}
+                      className="bg-sky-600 text-white px-8 py-4 rounded-2xl font-bold hover:bg-sky-700 transition-all shadow-lg shadow-sky-100"
+                    >
+                      Testni boshlash
+                    </button>
+                    {onStart2PQuiz && (
+                      <button
+                        onClick={onStart2PQuiz}
+                        className="bg-gradient-to-r from-sky-600 to-orange-500 text-white px-7 py-4 rounded-2xl font-bold hover:brightness-105 transition-all shadow-lg inline-flex items-center gap-2 whitespace-nowrap"
+                      >
+                        <Users size={18} /> 2 O'quvchi Bellashuvi
+                      </button>
+                    )}
+                  </div>
                 </div>
               ) : showResult ? (
                 <div className="py-10 text-center">
@@ -3422,7 +3597,7 @@ const ClimateChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void, onPl
   );
 };
 
-const AnimalsChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void, onPlayGame: (url: string) => void }) => {
+const AnimalsChapterDetail = ({ onBack, onPlayGame, onStart2PQuiz, onStart2PGame }: { onBack: () => void, onPlayGame: (url: string) => void, onStart2PQuiz?: () => void, onStart2PGame?: (gameId: string) => void }) => {
   const [quizStarted, setQuizStarted] = useState(false);
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [score, setScore] = useState(0);
@@ -3619,12 +3794,22 @@ const AnimalsChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void, onPl
                   <p className="text-slate-500 mb-8 max-w-md mx-auto">
                     Ushbu test 5 ta savoldan iborat bo'lib, hayvonlar olami haqidagi bilimlaringizni sinovdan o'tkazadi.
                   </p>
-                  <button 
-                    onClick={() => setQuizStarted(true)}
-                    className="bg-emerald-600 text-white px-10 py-4 rounded-2xl font-bold hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-100"
-                  >
-                    Testni boshlash
-                  </button>
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    <button 
+                      onClick={() => setQuizStarted(true)}
+                      className="bg-emerald-600 text-white px-8 py-4 rounded-2xl font-bold hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-100"
+                    >
+                      Testni boshlash
+                    </button>
+                    {onStart2PQuiz && (
+                      <button
+                        onClick={onStart2PQuiz}
+                        className="bg-gradient-to-r from-sky-600 to-orange-500 text-white px-7 py-4 rounded-2xl font-bold hover:brightness-105 transition-all shadow-lg inline-flex items-center gap-2 whitespace-nowrap"
+                      >
+                        <Users size={18} /> 2 O'quvchi Bellashuvi
+                      </button>
+                    )}
+                  </div>
                 </div>
               ) : showResult ? (
                 <div className="py-10 text-center">
@@ -3735,6 +3920,14 @@ const AnimalsChapterDetail = ({ onBack, onPlayGame }: { onBack: () => void, onPl
               >
                 O'ynash <Play size={24} />
               </button>
+              {onStart2PGame && (
+                <button
+                  onClick={() => onStart2PGame("hayvonlar-olami-oyini")}
+                  className="bg-orange-500 text-white px-8 py-4 rounded-2xl font-bold text-lg hover:bg-orange-600 transition-all shadow-xl flex items-center gap-2 whitespace-nowrap"
+                >
+                  <Users size={22} /> 2 O'quvchi
+                </button>
+              )}
               <a 
                 href="/games/hayvonlar-olami-oyini.html"
                 download="hayvonlar-olami-oyini.html"
@@ -3966,7 +4159,7 @@ const CellStructureDetail = ({ onBack }: { onBack: () => void }) => {
   );
 };
 
-const Hero = ({ onStart }: { onStart: () => void }) => (
+const Hero = ({ onStart, onStart2P }: { onStart: () => void, onStart2P?: () => void }) => (
   <div className="relative overflow-hidden py-20 px-4">
     <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full -z-10 opacity-10">
        <div className="absolute top-10 left-10 w-64 h-64 bg-emerald-400 rounded-full blur-[100px]"></div>
@@ -4016,6 +4209,14 @@ const Hero = ({ onStart }: { onStart: () => void }) => (
         >
           O'rganishni boshlash <BookOpen size={20} className="group-hover:animate-bounce" />
         </button>
+        {onStart2P && (
+          <button
+            onClick={onStart2P}
+            className="bg-gradient-to-r from-sky-600 to-orange-500 text-white px-8 py-4 rounded-full font-bold text-lg hover:brightness-105 shadow-lg transition-all flex items-center gap-2 whitespace-nowrap"
+          >
+            <Users size={20} /> 2 O'quvchi Bellashuvi
+          </button>
+        )}
       </div>
     </div>
   </div>
@@ -4273,11 +4474,21 @@ const ScienceTutor = () => {
   );
 };
 
-const TopicList = ({ onSelectTopic, selectedGrade, setSelectedGrade }: { 
+const TopicList = ({
+  onSelectTopic,
+  selectedGrade,
+  setSelectedGrade,
+  onPlayGame,
+  onOpenArena
+}: { 
   onSelectTopic: (id: string) => void, 
   selectedGrade: number, 
-  setSelectedGrade: (grade: number) => void 
+  setSelectedGrade: (grade: number) => void,
+  onPlayGame: (url: string) => void,
+  onOpenArena: (tab: ArenaTab, chapterId?: string | null, gameId?: string | null) => void
 }) => {
+  const [searchTerm, setSearchTerm] = useState('');
+
   const topics: ScienceTopic[] = [
     { id: '8', title: 'Hayvonlar', description: 'Darslikning 1-bobi: Hayvonlar tasnifi va ularning yashash tarzi.', subject: Subject.BIOLOGY, icon: 'microscope', color: 'bg-red-500', grade: 3 },
     { id: '2', title: 'O\'simliklar', description: 'Darslikning 2-bobi: O\'simliklar dunyosi va ularning hayoti.', subject: Subject.BIOLOGY, icon: 'microscope', color: 'bg-green-500', grade: 3 },
@@ -4290,7 +4501,12 @@ const TopicList = ({ onSelectTopic, selectedGrade, setSelectedGrade }: {
     { id: '13', title: 'Yer va koinot', description: '4-sinf 5-bobi: Yerning koinotdagi o\'rni, quyosh tizimi va yulduzlar.', subject: Subject.GEOGRAPHY, icon: 'globe', color: 'bg-purple-500', grade: 4 },
   ];
 
-  const filteredTopics = topics.filter(t => t.grade === selectedGrade);
+  const q = searchTerm.trim().toLowerCase();
+  const filteredTopics = topics.filter(
+    (t) =>
+      t.grade === selectedGrade &&
+      (!q || t.title.toLowerCase().includes(q) || t.description.toLowerCase().includes(q))
+  );
 
   return (
     <div className="max-w-7xl mx-auto py-16 px-4">
@@ -4317,10 +4533,41 @@ const TopicList = ({ onSelectTopic, selectedGrade, setSelectedGrade }: {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
             <input 
               type="text" 
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Mavzu qidirish..." 
               className="pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-full focus:outline-none focus:ring-2 ring-emerald-500 transition-all text-sm"
             />
           </div>
+        </div>
+      </div>
+
+      {/* Educator Classroom 2-Player Competition Hub Banner */}
+      <div className="mb-10 bg-gradient-to-r from-sky-700 via-indigo-700 to-orange-600 rounded-3xl p-6 sm:p-8 text-white shadow-xl flex flex-col lg:flex-row items-center justify-between gap-6">
+        <div className="space-y-2 text-center lg:text-left">
+          <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/15 rounded-full text-xs font-extrabold uppercase tracking-wider">
+            <Users size={14} /> Pedagoglar uchun · Sinf Bellashuvi
+          </div>
+          <h3 className="text-2xl sm:text-3xl font-black tracking-tight">
+            2 O'quvchi Bir Vaqtda Bellashuvi (Testlar va O'yinlar)
+          </h3>
+          <p className="text-sky-100 text-sm sm:text-base max-w-2xl">
+            Doska yoki ekran oldida ikki o'quvchini chiqarib testlarda ham, barcha interaktiv o'yinlarda ham yonma-yon bellashtiring.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
+          <button
+            onClick={() => onOpenArena('quiz', null, null)}
+            className="px-5 py-3 bg-white text-slate-900 rounded-2xl font-black text-sm hover:bg-sky-50 transition-all shadow-md flex items-center gap-2 whitespace-nowrap"
+          >
+            <ClipboardCheck size={17} className="text-emerald-600" /> Test Bellashuvi
+          </button>
+          <button
+            onClick={() => onOpenArena('games', null, null)}
+            className="px-5 py-3 bg-slate-900/40 hover:bg-slate-900/60 border border-white/25 text-white rounded-2xl font-black text-sm transition-all flex items-center gap-2 whitespace-nowrap"
+          >
+            <Gamepad2 size={17} /> Barcha O'yinlar (2P)
+          </button>
         </div>
       </div>
 
@@ -4381,7 +4628,7 @@ const TopicList = ({ onSelectTopic, selectedGrade, setSelectedGrade }: {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 mb-16">
         {filteredTopics.length > 0 ? (
           filteredTopics.map(topic => (
             <TopicCard key={topic.id} topic={topic} onClick={() => onSelectTopic(topic.id)} />
@@ -4391,10 +4638,104 @@ const TopicList = ({ onSelectTopic, selectedGrade, setSelectedGrade }: {
             <div className="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-4">
               <Sparkles size={32} />
             </div>
-            <h3 className="text-xl font-bold text-slate-800 mb-2">Tez kunda!</h3>
-            <p className="text-slate-500">Ushbu sinf uchun mavzular tez orada qo'shiladi.</p>
+            <h3 className="text-xl font-bold text-slate-800 mb-2">Mavzu topilmadi</h3>
+            <p className="text-slate-500">Qidiruv so'rovini o'zgartirib ko'ring.</p>
           </div>
         )}
+      </div>
+
+      {/* New Logic & Memory Games Section: Katakli Naqsh + Xotira Matritsasi */}
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 className="text-2xl sm:text-3xl font-black text-slate-900">Mantiqiy va Xotira O'yinlari</h2>
+            <p className="text-slate-600 text-sm sm:text-base">
+              1 o'quvchi mashqi va 2 o'quvchi bellashuvi uchun maxsus tayyorlangan interaktiv o'yinlar
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Katakli Naqsh */}
+          <div className="bg-gradient-to-br from-amber-50 via-orange-50 to-white rounded-3xl border-2 border-orange-200 p-7 shadow-lg flex flex-col justify-between gap-6">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-100 text-orange-800 text-xs font-extrabold uppercase tracking-wider">
+                  <Grid3X3 size={14} /> Nikitin Kubiklari
+                </span>
+                <span className="text-xs font-extrabold text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">
+                  1 va 2 O'quvchi
+                </span>
+              </div>
+              <h3 className="text-2xl font-black text-slate-900">Katakli Naqsh</h3>
+              <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
+                O'ngdagi namunaga qarab 2×2 va 3×3 kataklarni geometrik bo'laklar bilan to'ldiring. 2 o'quvchi rejimida kim birinchi to'g'ri yig'ishda bellashadi.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              <button
+                onClick={() => onPlayGame('/games/katakli-naqsh.html')}
+                className="px-5 py-3 bg-orange-600 hover:bg-orange-700 text-white rounded-2xl font-bold text-sm flex items-center gap-2 shadow-md transition-all whitespace-nowrap"
+              >
+                <Play size={16} /> 1 O'quvchi O'ynash
+              </button>
+              <button
+                onClick={() => onOpenArena('katakli', null, null)}
+                className="px-5 py-3 bg-gradient-to-r from-sky-600 to-orange-500 hover:brightness-105 text-white rounded-2xl font-bold text-sm flex items-center gap-2 shadow-md transition-all whitespace-nowrap"
+              >
+                <Users size={16} /> 2 O'quvchi Bellashuvi
+              </button>
+              <a
+                href="/games/katakli-naqsh.html"
+                download="katakli-naqsh.html"
+                className="px-4 py-3 bg-white border border-orange-200 hover:bg-orange-50 text-orange-800 rounded-2xl font-bold text-sm flex items-center gap-1.5 transition-all whitespace-nowrap"
+              >
+                <Download size={16} /> Yuklab olish
+              </a>
+            </div>
+          </div>
+
+          {/* Xotira Matritsasi */}
+          <div className="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl border-2 border-indigo-500/40 p-7 shadow-xl flex flex-col justify-between gap-6">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 text-xs font-extrabold uppercase tracking-wider">
+                  <Brain size={14} /> Diqqat va Xotira
+                </span>
+                <span className="text-xs font-extrabold text-amber-300 bg-amber-500/20 border border-amber-400/30 px-3 py-1 rounded-full">
+                  1 va 2 O'quvchi
+                </span>
+              </div>
+              <h3 className="text-2xl font-black text-white">Xotira Matritsasi</h3>
+              <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
+                10 bosqichli ko'rish xotirasi o'yini: yorqin kataklarni eslab qoling va bir zumda toping. 2 o'quvchi rejimida yonma-yon poyga o'ynang.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              <button
+                onClick={() => onPlayGame('/games/xotira-matritsasi.html')}
+                className="px-5 py-3 bg-cyan-500 hover:bg-cyan-400 text-slate-950 rounded-2xl font-black text-sm flex items-center gap-2 shadow-md transition-all whitespace-nowrap"
+              >
+                <Play size={16} /> 1 O'quvchi O'ynash
+              </button>
+              <button
+                onClick={() => onOpenArena('xotira', null, null)}
+                className="px-5 py-3 bg-gradient-to-r from-sky-500 to-orange-500 hover:brightness-105 text-white rounded-2xl font-black text-sm flex items-center gap-2 shadow-md transition-all whitespace-nowrap"
+              >
+                <Users size={16} /> 2 O'quvchi Bellashuvi
+              </button>
+              <a
+                href="/games/xotira-matritsasi.html"
+                download="xotira-matritsasi.html"
+                className="px-4 py-3 bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl font-bold text-sm flex items-center gap-1.5 transition-all whitespace-nowrap"
+              >
+                <Download size={16} /> Yuklab olish
+              </a>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -4405,44 +4746,55 @@ export default function App() {
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
   const [selectedGameUrl, setSelectedGameUrl] = useState<string | null>(null);
   const [selectedGrade, setSelectedGrade] = useState<number>(3);
+  const [arenaTab, setArenaTab] = useState<ArenaTab>('quiz');
+  const [arenaChapterId, setArenaChapterId] = useState<string | null>(null);
+  const [arenaGameId, setArenaGameId] = useState<string | null>(null);
+
+  const openTwoPlayerArena = (tab: ArenaTab, chapterId: string | null = null, gameId: string | null = null) => {
+    setArenaTab(tab);
+    setArenaChapterId(chapterId);
+    setArenaGameId(gameId);
+    setSelectedTopicId(null);
+    setActiveTab('arena');
+  };
 
   const renderContent = () => {
     if (selectedTopicId === '1') {
       return <CellStructureDetail onBack={() => setSelectedTopicId(null)} />;
     }
     if (selectedTopicId === '8') {
-      return <AnimalsChapterDetail onBack={() => setSelectedTopicId(null)} onPlayGame={setSelectedGameUrl} />;
+      return <AnimalsChapterDetail onBack={() => setSelectedTopicId(null)} onPlayGame={setSelectedGameUrl} onStart2PQuiz={() => openTwoPlayerArena('quiz', '8')} onStart2PGame={(gId) => openTwoPlayerArena('games', null, gId)} />;
     }
     if (selectedTopicId === '2') {
-      return <PlantsChapterDetail onBack={() => setSelectedTopicId(null)} onPlayGame={setSelectedGameUrl} />;
+      return <PlantsChapterDetail onBack={() => setSelectedTopicId(null)} onPlayGame={setSelectedGameUrl} onStart2PQuiz={() => openTwoPlayerArena('quiz', '2')} onStart2PGame={(gId) => openTwoPlayerArena('games', null, gId)} />;
     }
     if (selectedTopicId === '6') {
-      return <EarthChapterDetail onBack={() => setSelectedTopicId(null)} onPlayGame={setSelectedGameUrl} />;
+      return <EarthChapterDetail onBack={() => setSelectedTopicId(null)} onPlayGame={setSelectedGameUrl} onStart2PQuiz={() => openTwoPlayerArena('quiz', '6')} onStart2PGame={(gId) => openTwoPlayerArena('games', null, gId)} />;
     }
     if (selectedTopicId === '7') {
-      return <ClimateChapterDetail onBack={() => setSelectedTopicId(null)} onPlayGame={setSelectedGameUrl} />;
+      return <ClimateChapterDetail onBack={() => setSelectedTopicId(null)} onPlayGame={setSelectedGameUrl} onStart2PQuiz={() => openTwoPlayerArena('quiz', '7')} onStart2PGame={(gId) => openTwoPlayerArena('games', null, gId)} />;
     }
     if (selectedTopicId === '9') {
-      return <ResearcherChapterDetail onBack={() => setSelectedTopicId(null)} onPlayGame={setSelectedGameUrl} />;
+      return <ResearcherChapterDetail onBack={() => setSelectedTopicId(null)} onPlayGame={setSelectedGameUrl} onStart2PQuiz={() => openTwoPlayerArena('quiz', '9')} onStart2PGame={(gId) => openTwoPlayerArena('games', null, gId)} />;
     }
     if (selectedTopicId === '10') {
-      return <PlantsGrade4ChapterDetail onBack={() => setSelectedTopicId(null)} onPlayGame={setSelectedGameUrl} />;
+      return <PlantsGrade4ChapterDetail onBack={() => setSelectedTopicId(null)} onPlayGame={setSelectedGameUrl} onStart2PQuiz={() => openTwoPlayerArena('quiz', '10')} onStart2PGame={(gId) => openTwoPlayerArena('games', null, gId)} />;
     }
     if (selectedTopicId === '11') {
-      return <AnimalsGrade4ChapterDetail onBack={() => setSelectedTopicId(null)} onPlayGame={setSelectedGameUrl} />;
+      return <AnimalsGrade4ChapterDetail onBack={() => setSelectedTopicId(null)} onPlayGame={setSelectedGameUrl} onStart2PQuiz={() => openTwoPlayerArena('quiz', '11')} onStart2PGame={(gId) => openTwoPlayerArena('games', null, gId)} />;
     }
     if (selectedTopicId === '12') {
-      return <HumanStructureGrade4ChapterDetail onBack={() => setSelectedTopicId(null)} onPlayGame={setSelectedGameUrl} />;
+      return <HumanStructureGrade4ChapterDetail onBack={() => setSelectedTopicId(null)} onPlayGame={setSelectedGameUrl} onStart2PQuiz={() => openTwoPlayerArena('quiz', '12')} onStart2PGame={(gId) => openTwoPlayerArena('games', null, gId)} />;
     }
     if (selectedTopicId === '13') {
-      return <EarthSpaceGrade4ChapterDetail onBack={() => setSelectedTopicId(null)} onPlayGame={setSelectedGameUrl} />;
+      return <EarthSpaceGrade4ChapterDetail onBack={() => setSelectedTopicId(null)} onPlayGame={setSelectedGameUrl} onStart2PQuiz={() => openTwoPlayerArena('quiz', '13')} onStart2PGame={(gId) => openTwoPlayerArena('games', null, gId)} />;
     }
 
     switch (activeTab) {
       case 'home':
         return (
           <>
-            <Hero onStart={() => setActiveTab('topics')} />
+            <Hero onStart={() => setActiveTab('topics')} onStart2P={() => openTwoPlayerArena('quiz', null)} />
             <ScienceFactHub />
           </>
         );
@@ -4452,6 +4804,17 @@ export default function App() {
             selectedGrade={selectedGrade}
             setSelectedGrade={setSelectedGrade}
             onSelectTopic={(id) => (id === '1' || id === '8' || id === '2' || id === '6' || id === '7' || id === '9' || id === '10' || id === '11' || id === '12' || id === '13') ? setSelectedTopicId(id) : null} 
+            onPlayGame={setSelectedGameUrl}
+            onOpenArena={openTwoPlayerArena}
+          />
+        );
+      case 'arena':
+        return (
+          <TwoPlayerArena
+            initialTab={arenaTab}
+            initialChapterId={arenaChapterId}
+            initialGameId={arenaGameId}
+            onBack={() => setActiveTab('topics')}
           />
         );
       case 'darslik':
@@ -4469,7 +4832,15 @@ export default function App() {
       <BackgroundGlows />
       <Navbar 
         activeTab={activeTab} 
-        setActiveTab={(t) => { setActiveTab(t); setSelectedTopicId(null); }} 
+        setActiveTab={(t) => {
+          if (t === 'arena') {
+            setArenaTab('quiz');
+            setArenaChapterId(null);
+            setArenaGameId(null);
+          }
+          setActiveTab(t);
+          setSelectedTopicId(null);
+        }} 
         onBackToHome={() => { setActiveTab('home'); setSelectedTopicId(null); }}
       />
       
